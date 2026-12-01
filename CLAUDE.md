@@ -56,15 +56,15 @@ Never run the tester against the host's `/var/run/docker.sock` directly.
 
 Log-format tests live in `test/test_logs/`; `test_log_json.py` asserts a prefix of the JSON line, so appending new keys at the end of the format is test-safe.
 
-## Status & open items (as of 2026-11-24)
+## Status & open items (as of 2026-12-01)
 
-Done recently (see git log): `uid`/`imp` added to JSON log format; `http_referrer` removed from it (JWT leaked via `?token=` in Referer); **nginx bumped 1.27.2 → 1.31.9** to fix NGINX2Root (CVE-2026-123007 HTTP/2 RCE, CVE-2026-123633, CVE-2026-121810, CVE-2026-123634, CVE-2026-113425 — fixed in nginx 1.31.9+ / 1.30.7+ per nginx.org/en/security_advisories.html). HTTP/2 is on by default in this template, so the RCE applies; never go below 1.31.9 / 1.30.7.
+Done recently (see git log): `uid`/`imp` added to JSON log format; `http_referrer` removed from it (JWT leaked via `?token=` in Referer); **nginx bumped 1.27.2 → 1.31.9 → 1.31.10** to fix NGINX2Root (CVE-2026-123007 HTTP/2 RCE, CVE-2026-123633, CVE-2026-121810, CVE-2026-123634, CVE-2026-113425 — fixed in nginx 1.31.9+ / 1.30.7+ per nginx.org/en/security_advisories.html). HTTP/2 is on by default in this template, so the RCE applies; never go below 1.31.9 / 1.30.7. 1.31.10 additionally fixes CVE-2026-132779 (`ssl_early_data` CPU DoS; not used here) and a 1.31.9 bug where SSL connections to backends could hog CPU — relevant because Vouch validation can go over `https://` (`proxy_ssl_server_name on`).
 
 Upstream nginx-proxy (`github.com/nginx-proxy/nginx-proxy`, not configured as a git remote) was still on nginx 1.31.6 (vulnerable) at that time — check its base image before syncing from it. This fork also lags upstream on docker-gen (0.14.2 vs 0.17.2) and forego.
 
 Open items, discussed but deliberately not done yet:
 
-- **Production image not rebuilt/pushed** since the log-format changes and the nginx 1.31.9 bump — run `./docker-build.sh` (default tag now `1.31.9-vouch-proxy`), update the image tag in the prod compose file, and **restart** (not reload) the proxy container. Verify with `docker exec <proxy> nginx -v`.
+- **Production image not rebuilt/pushed** since the log-format changes and the nginx bump — run `./docker-build.sh` (default tag now `1.31.10-vouch-proxy`), update the image tag in the prod compose file, and **restart** (not reload) the proxy container. Verify with `docker exec <proxy> nginx -v`.
 - `$http_referer` is still in the **non-JSON** default format (`nginx.tmpl` ~line 427). Left as-is because prod uses `LOG_JSON=true`; remove it too if consistency is wanted.
 - The `request` JSON field logs the full URL including query string — a direct request to `/page?token=...` would still leak the token into logs. Mitigation would be logging a query-stripped variant via a `map` block (pattern: `nginx.tmpl` ~lines 352–420); not implemented, owner undecided.
 - Root cause lives in the app, not the proxy: `app.rekassa.kz` puts a Firebase JWT in the `?token=` URL query param. Proper fix is app-side (stop passing tokens in URLs; consider a `Referrer-Policy` header).

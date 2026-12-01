@@ -2,7 +2,7 @@
 
 TAG=$1
 if [ -z "$TAG" ]; then
-	TAG=1.31.9-vouch-proxy
+	TAG=1.31.10-vouch-proxy
 fi
 
 BASEDIR=`pwd`
