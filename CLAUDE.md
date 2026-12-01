@@ -64,7 +64,7 @@ Upstream nginx-proxy (`github.com/nginx-proxy/nginx-proxy`, not configured as a 
 
 Open items, discussed but deliberately not done yet:
 
-- **Production image not rebuilt/pushed** since the log-format changes and the nginx bump — run `./docker-build.sh` (default tag now `1.31.10-vouch-proxy`), update the image tag in the prod compose file, and **restart** (not reload) the proxy container. Verify with `docker exec <proxy> nginx -v`.
+- **Image pushed, prod deploy pending (unconfirmed):** `yoldarz/nginx-proxy:1.31.10-vouch-proxy` (amd64, digest `sha256:dc9114028b8a858147f47c7c453c1bd38c5ccc0e3dfda873e6473ffbf0222225`) was pushed to Docker Hub on 2026-12-01. Prod must switch its compose image tag to it and **recreate** (not reload) the proxy container; verify with `docker exec <proxy> nginx -v` → `1.31.10`. Ask the user whether this was done before assuming prod is patched.
 - `$http_referer` is still in the **non-JSON** default format (`nginx.tmpl` ~line 427). Left as-is because prod uses `LOG_JSON=true`; remove it too if consistency is wanted.
 - The `request` JSON field logs the full URL including query string — a direct request to `/page?token=...` would still leak the token into logs. Mitigation would be logging a query-stripped variant via a `map` block (pattern: `nginx.tmpl` ~lines 352–420); not implemented, owner undecided.
 - Root cause lives in the app, not the proxy: `app.rekassa.kz` puts a Firebase JWT in the `?token=` URL query param. Proper fix is app-side (stop passing tokens in URLs; consider a `Referrer-Policy` header).
